@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      vite-ecosystem:
+        patterns:
+          - "vite*"
+          - "@vitejs/*"
+          - "vitest*"
+      react-types:
+        patterns:
+          - "react*"
+          - "@types/react*"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
