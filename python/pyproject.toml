@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dynamics-release-gate"
-version = "1.0.0"
+version = "1.1.0"
 description = "Calibrated capability release gate for dynamical systems (CausalDynamics and TipBox)"
 requires-python = ">=3.10"
 dependencies = [
@@ -14,6 +14,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+
+[tool.setuptools]
+py-modules = ["symplectic_drift"]
 
 [tool.setuptools.packages.find]
 where = ["."]

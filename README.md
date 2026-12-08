@@ -32,11 +32,19 @@ Live inspector: https://zuhalsicimkaradavut.com/dynamics-release-gate/
    * `process_confounders` axis convention (`src/causaldynamics/utils.py`): summing over `in_dim` counts children on simple Jacobian systems (`j -> i`) but counts parents on coupled SCMs (`i -> j`), dropping the sink/collider node (`node 0`) instead of the confounder on canonical 3-node and 4-node confounded graphs.
    * `float32` trajectory truncation (`src/causaldynamics/systems.py`): benign null result across 5 chaotic attractors (relative L2 error 2.2e-8 to 2.6e-8, max lag-1 cross-correlation shift <= 1.1e-8).
 
+5. **Symplectic vs RK4 Energy-Drift Diagnostic (`python/symplectic_drift.py`):**
+   Pure Python stdlib diagnostic comparing classical 4th-order Runge-Kutta (RK4, non-symplectic) against two 2nd-order symplectic integrators (Velocity Verlet and Gauss-Legendre Implicit Midpoint solved to `1e-13` tolerance) on an eccentric Kepler 2-body orbit (`e = 0.6`, exact period `2 * pi`, `H = -0.5`) and a nonlinear pendulum (`q0 = 2.0`, `p0 = 0.0`, exact period via Gauss AGM).
+   * On a single orbit, 4th-order RK4 gives lower local return error than both 2nd-order symplectic integrators.
+   * Over 50 to 100 orbits, RK4 loses energy and angular momentum monotonically (secular drift slope `-5.495e-05` per unit time and `max |dL| = 6.332e-03` at `dt = 0.08` over 100 Kepler orbits), whereas Velocity Verlet and Implicit Midpoint keep energy error bounded around a constant amplitude and conserve angular momentum to machine precision (`< 1e-14`).
+
 ## Run locally
 
 ```bash
-# Python gate and harness tests (pure NumPy/SciPy)
-cd python && pip install -e ".[dev]" && pytest
+# Python gate, harness, and symplectic drift tests
+pip install -e "./python[dev]" && pytest python/tests -v
+
+# Symplectic vs RK4 energy-drift CLI gate (pure Python stdlib)
+python python/symplectic_drift.py --benchmark all --dt 0.04 --orbits 50 --max-symplectic-energy-drift 0.02 --json
 
 # TypeScript inspector tests and build
 cd web && npm ci && npm test && npm run build
