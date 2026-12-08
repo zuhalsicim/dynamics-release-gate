@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dynamics-release-gate"
-version = "0.1.0"
+version = "1.0.0"
 description = "Calibrated capability release gate for dynamical systems (CausalDynamics and TipBox)"
 requires-python = ">=3.10"
 dependencies = [
