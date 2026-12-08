@@ -169,7 +169,15 @@ function TrajectoryChart({ system }: { system: TipboxSystemReport }) {
   );
 }
 
-function RocChart({ system }: { system: TipboxSystemReport }) {
+function RocChart({
+  system,
+  focusedInd,
+  onSelectInd,
+}: {
+  system: TipboxSystemReport;
+  focusedInd: string | null;
+  onSelectInd: (name: string) => void;
+}) {
   const w = 460;
   const h = 230;
   const pad = 34;
@@ -180,7 +188,7 @@ function RocChart({ system }: { system: TipboxSystemReport }) {
       <p className="chart-caption">
         Pre-transition segments ({system.n_per_class} forced +{" "}
         {system.n_per_class} null trajectories), linear detrending, Kendall
-        tau-b trend score.
+        tau-b trend score. Click any curve or legend item to isolate it.
       </p>
       <svg
         viewBox={`0 0 ${w} ${h}`}
@@ -204,17 +212,22 @@ function RocChart({ system }: { system: TipboxSystemReport }) {
           stroke="#94a3b8"
           strokeDasharray="4 4"
         />
-        {Object.entries(system.indicators).map(([name, ind]) =>
-          ind.roc.length > 0 ? (
+        {Object.entries(system.indicators).map(([name, ind]) => {
+          if (ind.roc.length === 0) return null;
+          const isFocused = focusedInd === null || focusedInd === name;
+          return (
             <polyline
               key={name}
               fill="none"
               stroke={IND_COLORS[name] ?? "#111827"}
-              strokeWidth="2.2"
+              strokeWidth={focusedInd === name ? "3.4" : "2.2"}
+              strokeOpacity={isFocused ? 1 : 0.2}
+              style={{ cursor: "pointer" }}
+              onClick={() => onSelectInd(name)}
               points={toPolyline(ind.roc, 0, 1, 0, 1, w, h, pad)}
             />
-          ) : null
-        )}
+          );
+        })}
         <text x={pad} y={h - 10} fontSize="10" fill="#64748b">
           FPR 0.0
         </text>
@@ -230,15 +243,176 @@ function RocChart({ system }: { system: TipboxSystemReport }) {
       </svg>
       <div className="legend">
         {Object.entries(system.indicators).map(([name, ind]) => (
-          <span key={name} className="legend-item">
+          <button
+            key={name}
+            type="button"
+            className="legend-item"
+            onClick={() => onSelectInd(name)}
+            style={{
+              background: "transparent",
+              border: "none",
+              padding: "0.1rem 0.25rem",
+              cursor: "pointer",
+              color: "inherit",
+              font: "inherit",
+              opacity: focusedInd === null || focusedInd === name ? 1 : 0.4,
+              fontWeight: focusedInd === name ? 700 : 400,
+            }}
+          >
             <span
               className="swatch"
               style={{ background: IND_COLORS[name] ?? "#111827" }}
             />
             {name} ({ind.auroc !== null ? ind.auroc.toFixed(2) : "NaN"})
-          </span>
+          </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function PolicyIntervalStrip({
+  system,
+  policy,
+  focusedInd,
+  onSelectInd,
+}: {
+  system: TipboxSystemReport;
+  policy: GatePolicy;
+  focusedInd: string | null;
+  onSelectInd: (name: string) => void;
+}) {
+  const entries = Object.entries(system.indicators);
+  const w = 880;
+  const rowH = 28;
+  const topPad = 18;
+  const bottomPad = 24;
+  const leftPad = 88;
+  const rightPad = 135;
+  const h = topPad + entries.length * rowH + bottomPad;
+  const xOf = (v: number) => leftPad + Math.max(0, Math.min(1, v)) * (w - leftPad - rightPad);
+  const barX = xOf(policy.minAuroc);
+  const verdictColor: Record<Verdict, string> = {
+    SHIP: "#059669",
+    HOLD: "#dc2626",
+    INSUFFICIENT_POWER: "#d97706",
+  };
+
+  return (
+    <div
+      className="card"
+      style={{ background: "#fbfcfe", marginBottom: "1.25rem", padding: "0.9rem 1rem" }}
+    >
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "baseline",
+          gap: "0.5rem",
+          marginBottom: "0.35rem",
+        }}
+      >
+        <h3 className="chart-title" style={{ margin: 0 }}>
+          95% Bootstrap CI vs Active Policy Threshold ({system.label})
+        </h3>
+        <span className="mono" style={{ color: "#64748b", fontSize: "0.78rem" }}>
+          Dashed red line = min AUROC ({policy.minAuroc.toFixed(2)})
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        width="100%"
+        role="img"
+        aria-label="95 percent bootstrap confidence intervals against active AUROC threshold"
+      >
+        {[0, 0.25, 0.5, 0.75, 1.0].map((tick) => {
+          const tx = xOf(tick);
+          return (
+            <g key={tick}>
+              <line
+                x1={tx}
+                y1={topPad - 4}
+                x2={tx}
+                y2={h - bottomPad}
+                stroke="#e2e8f0"
+              />
+              <text
+                x={tx - 10}
+                y={h - 6}
+                fontSize="10"
+                fill="#64748b"
+              >
+                {tick.toFixed(2)}
+              </text>
+            </g>
+          );
+        })}
+        <line
+          x1={barX}
+          y1={topPad - 6}
+          x2={barX}
+          y2={h - bottomPad + 2}
+          stroke="#dc2626"
+          strokeWidth="2"
+          strokeDasharray="4 3"
+        />
+        {entries.map(([name, ind], idx) => {
+          const cy = topPad + idx * rowH + rowH / 2;
+          const dec = evaluatePolicy(ind, policy);
+          const col = verdictColor[dec.verdict];
+          const isFocused = focusedInd === null || focusedInd === name;
+          const loX = ind.ci_low !== null ? xOf(ind.ci_low) : null;
+          const hiX = ind.ci_high !== null ? xOf(ind.ci_high) : null;
+          const ptX = ind.auroc !== null ? xOf(ind.auroc) : null;
+          return (
+            <g
+              key={name}
+              style={{ cursor: "pointer", opacity: isFocused ? 1 : 0.35 }}
+              onClick={() => onSelectInd(name)}
+            >
+              <text
+                x={6}
+                y={cy + 4}
+                fontSize="11.5"
+                fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                fill="#111827"
+                fontWeight={focusedInd === name ? 700 : 500}
+              >
+                {name}
+              </text>
+              {loX !== null && hiX !== null ? (
+                <>
+                  <line
+                    x1={loX}
+                    y1={cy}
+                    x2={hiX}
+                    y2={cy}
+                    stroke={col}
+                    strokeWidth="3.5"
+                    strokeLinecap="round"
+                  />
+                  <line x1={loX} y1={cy - 5} x2={loX} y2={cy + 5} stroke={col} strokeWidth="2" />
+                  <line x1={hiX} y1={cy - 5} x2={hiX} y2={cy + 5} stroke={col} strokeWidth="2" />
+                </>
+              ) : null}
+              {ptX !== null ? (
+                <circle cx={ptX} cy={cy} r="4.5" fill={col} stroke="#ffffff" strokeWidth="1.2" />
+              ) : null}
+              <text
+                x={w - rightPad + 10}
+                y={cy + 4}
+                fontSize="10.5"
+                fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                fill={col}
+                fontWeight={700}
+              >
+                {dec.verdict}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
     </div>
   );
 }
@@ -247,6 +421,7 @@ export function App() {
   const [selectedSystemId, setSelectedSystemId] = useState<string>(
     report.tipbox_systems[report.tipbox_systems.length - 1]?.id ?? "r_power_grid"
   );
+  const [focusedInd, setFocusedInd] = useState<string | null>(null);
   const [policy, setPolicy] = useState<GatePolicy>({
     minAuroc: 0.7,
     maxCiHalfWidth: 0.15,
@@ -259,6 +434,28 @@ export function App() {
       report.tipbox_systems[0],
     [selectedSystemId]
   );
+
+  const suiteCounts = useMemo(() => {
+    const counts: Record<Verdict, number> = {
+      SHIP: 0,
+      HOLD: 0,
+      INSUFFICIENT_POWER: 0,
+    };
+    const perSystem: Record<string, number> = {};
+    for (const sys of report.tipbox_systems) {
+      let sysShip = 0;
+      for (const ind of Object.values(sys.indicators)) {
+        const v = evaluatePolicy(ind, policy).verdict;
+        counts[v] += 1;
+        if (v === "SHIP") sysShip += 1;
+      }
+      perSystem[sys.id] = sysShip;
+    }
+    return { counts, perSystem };
+  }, [policy]);
+
+  const toggleFocusedInd = (name: string) =>
+    setFocusedInd((prev) => (prev === name ? null : name));
 
   return (
     <main className="page">
@@ -376,6 +573,25 @@ export function App() {
             </div>
           </div>
 
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "0.6rem",
+              marginBottom: "1rem",
+              fontSize: "0.84rem",
+              color: "#4b5563",
+            }}
+          >
+            <strong>Suite summary (5 systems x 4 indicators):</strong>
+            <span className="badge badge-SHIP">{suiteCounts.counts.SHIP} SHIP</span>
+            <span className="badge badge-HOLD">{suiteCounts.counts.HOLD} HOLD</span>
+            <span className="badge badge-INSUFFICIENT_POWER">
+              {suiteCounts.counts.INSUFFICIENT_POWER} INSUFFICIENT_POWER
+            </span>
+          </div>
+
           <div className="tabs" role="tablist" aria-label="TipBox systems">
             {report.tipbox_systems.map((sys) => (
               <button
@@ -384,16 +600,33 @@ export function App() {
                 role="tab"
                 aria-selected={sys.id === activeSystem.id}
                 className={`tab ${sys.id === activeSystem.id ? "active" : ""}`}
-                onClick={() => setSelectedSystemId(sys.id)}
+                onClick={() => {
+                  setSelectedSystemId(sys.id);
+                  setFocusedInd(null);
+                }}
               >
-                {sys.label}
+                {sys.label}{" "}
+                <span className="mono" style={{ opacity: 0.75, fontSize: "0.78rem" }}>
+                  ({suiteCounts.perSystem[sys.id] ?? 0}/4)
+                </span>
               </button>
             ))}
           </div>
 
+          <PolicyIntervalStrip
+            system={activeSystem}
+            policy={policy}
+            focusedInd={focusedInd}
+            onSelectInd={toggleFocusedInd}
+          />
+
           <div className="charts-grid">
             <TrajectoryChart system={activeSystem} />
-            <RocChart system={activeSystem} />
+            <RocChart
+              system={activeSystem}
+              focusedInd={focusedInd}
+              onSelectInd={toggleFocusedInd}
+            />
           </div>
 
           <div className="table-wrap">
