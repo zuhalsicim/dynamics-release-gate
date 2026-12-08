@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import reportData from "./data/gate_report.json";
+import { CausalHarnessPanel, CausalHarnessReport } from "./CausalHarnessPanel";
 import { evaluatePolicy, GatePolicy, IndicatorSummary, Verdict } from "./gateLogic";
+import { PowerGridSandbox } from "./PowerGridSandbox";
 
 interface CausalCheck {
   id: string;
@@ -37,6 +39,7 @@ interface GateReport {
   generated_at: string;
   upstream_prs: { repo: string; number: number; url: string; title: string }[];
   causaldynamics_checks: CausalCheck[];
+  causaldynamics_harness?: CausalHarnessReport;
   tipbox_systems: TipboxSystemReport[];
 }
 
@@ -292,9 +295,11 @@ export function App() {
         </div>
       </header>
 
+      <PowerGridSandbox />
+
       <section className="section">
         <div className="section-header">
-          <h2>1. TipBox Early-Warning Capability Gate</h2>
+          <h2>2. TipBox Early-Warning Capability Gate</h2>
           <p className="section-sub">
             Adjust release thresholds to see where each classical early-warning
             indicator clears statistical criteria (SHIP), fails below bar (HOLD,
@@ -435,9 +440,16 @@ export function App() {
         </div>
       </section>
 
+      {report.causaldynamics_harness ? (
+        <CausalHarnessPanel
+          harness={report.causaldynamics_harness}
+          policy={policy}
+        />
+      ) : null}
+
       <section className="section">
         <div className="section-header">
-          <h2>2. CausalDynamics Structural and Numerical Gate</h2>
+          <h2>4. CausalDynamics Structural and Numerical Audit</h2>
           <p className="section-sub">
             Reproducible checks executed against kausable/CausalDynamics (Python
             3.10 locked uv environment), including honest null results.

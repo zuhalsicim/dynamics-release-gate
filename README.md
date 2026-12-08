@@ -1,13 +1,16 @@
 # dynamics-release-gate
 
-A calibrated three-state capability release gate (`SHIP`, `HOLD`, `INSUFFICIENT_POWER`) for dynamical systems benchmarks, built on `kausable/CausalDynamics` and `juannat7/tipbox`.
+A calibrated three-state capability release gate (`SHIP`, `HOLD`, `INSUFFICIENT_POWER`) and interactive diagnostics inspector for dynamical systems benchmarks, built on `kausable/CausalDynamics` and `juannat7/tipbox`.
 
 Live inspector: https://zuhalsicimkaradavut.com/dynamics-release-gate/
 
-## What it checks
+## What it includes
 
-1. **TipBox early-warning capability gate (250 JAX trajectories across 5 systems):**
-   Evaluates `rolling_variance`, `rolling_ar1`, `rolling_acf`, and `rolling_skewness` (linear detrending, Kendall tau-b trend score) across `b_harvesting`, `b_amoc`, `r_saddle_node`, `r_amoc`, and `r_power_grid` (Ritchie et al. 2023 3-bus power grid voltage collapse, implemented in [juannat7/tipbox#26](https://github.com/juannat7/tipbox/pull/26)). Uses stratified 1,000-draw percentile bootstrap confidence intervals so the gate outputs `SHIP` only when the lower 95% bound clears the bar, `HOLD` when the upper bound stays below the bar or missing/NaN rates exceed budget, and `INSUFFICIENT_POWER` when sample size cannot separate the two.
+1. **Live in-browser Ritchie et al. (2023) 3-bus power grid simulator:**
+   Pure TypeScript RK4 solver mirroring `tipbox/rate/power_grid.py` ([juannat7/tipbox#26](https://github.com/juannat7/tipbox/pull/26)) bit-for-bit. Drag reactive demand surge `Q_shift` (static fold at `5.34 p.u.`), ramp rate `r`, and noise live in the browser to cross the rate-induced blackout boundary while watching linearly detrended rolling AR1 and variance traces update in real time.
+
+2. **TipBox early-warning capability gate (250 JAX trajectories across 5 systems):**
+   Evaluates `rolling_variance`, `rolling_ar1`, `rolling_acf`, and `rolling_skewness` (linear detrending, Kendall tau-b trend score) across `b_harvesting`, `b_amoc`, `r_saddle_node`, `r_amoc`, and `r_power_grid`. Uses stratified 1,000-draw percentile bootstrap confidence intervals so the gate outputs `SHIP` only when the lower 95% bound clears the bar, `HOLD` when the upper bound stays below the bar or missing/NaN rates exceed budget, and `INSUFFICIENT_POWER` when sample size cannot separate the two.
 
    | System | Regime | variance | ar1 | acf | skewness |
    | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -17,7 +20,13 @@ Live inspector: https://zuhalsicimkaradavut.com/dynamics-release-gate/
    | `r_amoc` | rate | 1.000 (`SHIP`) | 1.000 (`SHIP`) | 1.000 (`SHIP`) | 0.000 (`HOLD`) |
    | `r_power_grid` | rate | 0.000 (`HOLD`) | 0.942 (`SHIP`) | 0.088 (`HOLD`) | 0.016 (`HOLD`) |
 
-2. **CausalDynamics structural and numerical audit:**
+3. **CausalDynamics context-budget and hierarchical-screening harness (8-node coupled Lorenz SCMs):**
+   Sweeps context length `T in {50, 100, 250, 500, 1000}` across clean ODE, noisy SDE (`noise=0.25`), and confounded SCMs (12 graphs per regime), comparing dense all-pairs first-differenced conditional ridge ablation against two-stage hierarchical screening (`-37.5%` deep fits):
+   * Clean deterministic ODE (`noise=0.0`): `0.508-0.584` (`HOLD`) across budgets due to deterministic attractor collinearity.
+   * Noisy SDE (`noise=0.25`): stochastic excitation lifts dense discovery to `0.829 [0.780, 0.878]` (`SHIP`) at `T=50` and `0.795 [0.743, 0.846]` (`SHIP`) at `T=100`, while hierarchical screening cuts deep fits by `37.5%` (`0.727` at `T=50`, `0.712` at `T=250-500`).
+   * Confounder-drop axis impact (12 confounded 8-node SCMs, `T=500`): dropping the true common cause (`out-degree >= 2`) gives observable-subgraph AUROC `0.548 [0.480, 0.622]` (`HOLD`), whereas dropping the sink/collider (`in-degree >= 2`, as `process_confounders` currently does on coupled SCMs) inflates AUROC by `+0.153` to `0.701 [0.646, 0.758]` with non-overlapping 95% confidence intervals.
+
+4. **CausalDynamics structural and numerical audit:**
    * `solve_random_systems` alignment (`src/causaldynamics/systems.py`): before [kausable/CausalDynamics#7](https://github.com/kausable/CausalDynamics/pull/7), selected attractors were skipped in favor of fallback systems, mismatching the ground-truth Jacobian adjacency matrix on 93.0% of 200 random 3D draws (mean SHD 3.03/9). Fixed in PR #7 (0% mismatch, 17/17 tests passing).
    * `propagate_mlp(standardize=True)` zero-variance `NaN`: dividing by `sqrt(res_var)` without a variance floor produces `0/0` NaNs in 1.5% of mixed-activation 5-node SCMs (5.0% under ReLU-only) and 100% of non-root nodes in `initialize_x(..., standardize=True)`.
    * `process_confounders` axis convention (`src/causaldynamics/utils.py`): summing over `in_dim` counts children on simple Jacobian systems (`j -> i`) but counts parents on coupled SCMs (`i -> j`), dropping the sink/collider node (`node 0`) instead of the confounder on canonical 3-node and 4-node confounded graphs.
@@ -26,7 +35,7 @@ Live inspector: https://zuhalsicimkaradavut.com/dynamics-release-gate/
 ## Run locally
 
 ```bash
-# Python gate tests
+# Python gate and harness tests (pure NumPy/SciPy)
 cd python && pip install -e ".[dev]" && pytest
 
 # TypeScript inspector tests and build

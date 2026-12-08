@@ -19349,5 +19349,460 @@
         ]
       }
     }
-  ]
+  ],
+  "causaldynamics_harness": {
+    "num_nodes": 8,
+    "n_systems_per_regime": 12,
+    "budgets": [
+      50,
+      100,
+      250,
+      500,
+      1000
+    ],
+    "regimes": [
+      {
+        "id": "clean",
+        "label": "Clean ODE (noise=0.0)",
+        "noise": 0.0,
+        "confounders": false,
+        "n_systems": 12,
+        "budgets": [
+          {
+            "budget_T": 50,
+            "dense": {
+              "verdict": "HOLD",
+              "auroc": 0.5319484936831875,
+              "ci_low": 0.4666302235179786,
+              "ci_high": 0.5972703069322967,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.597) is below release threshold (0.70).",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.47995626822157433,
+              "ci_low": 0.4233522129089731,
+              "ci_high": 0.5409626052802073,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.541) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 100,
+            "dense": {
+              "verdict": "HOLD",
+              "auroc": 0.5083211856171039,
+              "ci_low": 0.4419999696307094,
+              "ci_high": 0.5770051324101068,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.577) is below release threshold (0.70).",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.4824263038548753,
+              "ci_low": 0.42449485746679627,
+              "ci_high": 0.5466608965014578,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.547) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 250,
+            "dense": {
+              "verdict": "HOLD",
+              "auroc": 0.4654397473275024,
+              "ci_low": 0.40485326571104635,
+              "ci_high": 0.5272129089731131,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.527) is below release threshold (0.70).",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.43154761904761907,
+              "ci_low": 0.3803601797862001,
+              "ci_high": 0.4954451125688371,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.495) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 500,
+            "dense": {
+              "verdict": "HOLD",
+              "auroc": 0.5099408811143505,
+              "ci_low": 0.44284423590864913,
+              "ci_high": 0.5755501903142209,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.576) is below release threshold (0.70).",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.5165310171687724,
+              "ci_low": 0.4601218314706835,
+              "ci_high": 0.5745841937965662,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.575) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 1000,
+            "dense": {
+              "verdict": "HOLD",
+              "auroc": 0.5843456430191124,
+              "ci_low": 0.5208128340621963,
+              "ci_high": 0.6489775672173632,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.649) is below release threshold (0.70).",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.5761661807580175,
+              "ci_low": 0.5212407879818594,
+              "ci_high": 0.6363403992549401,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.636) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          }
+        ],
+        "confounder_comparison": null
+      },
+      {
+        "id": "noisy_sde",
+        "label": "Noisy SDE (noise=0.25)",
+        "noise": 0.25,
+        "confounders": false,
+        "n_systems": 12,
+        "budgets": [
+          {
+            "budget_T": 50,
+            "dense": {
+              "verdict": "SHIP",
+              "auroc": 0.8289196631033362,
+              "ci_low": 0.7799109673631358,
+              "ci_high": 0.8775950558794947,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Lower 95% CI (0.780) clears threshold (0.70) with CI half-width 0.049.",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "INSUFFICIENT_POWER",
+              "auroc": 0.727223032069971,
+              "ci_low": 0.6717307458697765,
+              "ci_high": 0.787422052154195,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "95% CI [0.672, 0.787] straddles threshold 0.70 or exceeds max half-width 0.15.",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 100,
+            "dense": {
+              "verdict": "SHIP",
+              "auroc": 0.7951692581794625,
+              "ci_low": 0.7432974975704566,
+              "ci_high": 0.8460034013605441,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Lower 95% CI (0.743) clears threshold (0.70) with CI half-width 0.051.",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "INSUFFICIENT_POWER",
+              "auroc": 0.7031401846452867,
+              "ci_low": 0.6413958738257206,
+              "ci_high": 0.764435789196631,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "95% CI [0.641, 0.764] straddles threshold 0.70 or exceeds max half-width 0.15.",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 250,
+            "dense": {
+              "verdict": "INSUFFICIENT_POWER",
+              "auroc": 0.7558106575963721,
+              "ci_low": 0.6955762066731452,
+              "ci_high": 0.8145678956106251,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "95% CI [0.696, 0.815] straddles threshold 0.70 or exceeds max half-width 0.15.",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "INSUFFICIENT_POWER",
+              "auroc": 0.7123420796890185,
+              "ci_low": 0.6456283406219632,
+              "ci_high": 0.7730763585195982,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "95% CI [0.646, 0.773] straddles threshold 0.70 or exceeds max half-width 0.15.",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 500,
+            "dense": {
+              "verdict": "INSUFFICIENT_POWER",
+              "auroc": 0.7335398445092323,
+              "ci_low": 0.6661301425332037,
+              "ci_high": 0.7965060131195335,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "95% CI [0.666, 0.797] straddles threshold 0.70 or exceeds max half-width 0.15.",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "INSUFFICIENT_POWER",
+              "auroc": 0.7117751862649822,
+              "ci_low": 0.64640554138322,
+              "ci_high": 0.7746887147716228,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "95% CI [0.646, 0.775] straddles threshold 0.70 or exceeds max half-width 0.15.",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 1000,
+            "dense": {
+              "verdict": "INSUFFICIENT_POWER",
+              "auroc": 0.7250161969549729,
+              "ci_low": 0.6628034398283121,
+              "ci_high": 0.7865681689342403,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "95% CI [0.663, 0.787] straddles threshold 0.70 or exceeds max half-width 0.15.",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "INSUFFICIENT_POWER",
+              "auroc": 0.6976534661483642,
+              "ci_low": 0.6306079425817946,
+              "ci_high": 0.7609106737933267,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "95% CI [0.631, 0.761] straddles threshold 0.70 or exceeds max half-width 0.15.",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          }
+        ],
+        "confounder_comparison": null
+      },
+      {
+        "id": "confounded",
+        "label": "Confounded SCM (noise=0.25)",
+        "noise": 0.25,
+        "confounders": true,
+        "n_systems": 12,
+        "budgets": [
+          {
+            "budget_T": 50,
+            "dense": {
+              "verdict": "INSUFFICIENT_POWER",
+              "auroc": 0.6623581935623948,
+              "ci_low": 0.6061930060250774,
+              "ci_high": 0.7140985452966399,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "95% CI [0.606, 0.714] straddles threshold 0.70 or exceeds max half-width 0.15.",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.49587472181512243,
+              "ci_low": 0.4487870121587147,
+              "ci_high": 0.5498052705856811,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.550) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 100,
+            "dense": {
+              "verdict": "HOLD",
+              "auroc": 0.6325449166802368,
+              "ci_low": 0.5765062693372416,
+              "ci_high": 0.6849396813765402,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.685) is below release threshold (0.70).",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.4946330673614503,
+              "ci_low": 0.44781082071323886,
+              "ci_high": 0.550733797427129,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.551) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 250,
+            "dense": {
+              "verdict": "HOLD",
+              "auroc": 0.5953563480432067,
+              "ci_low": 0.5391187306627586,
+              "ci_high": 0.649176979862129,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.649) is below release threshold (0.70).",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.4963361016121153,
+              "ci_low": 0.44709347690387014,
+              "ci_high": 0.5474612237420614,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.547) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 500,
+            "dense": {
+              "verdict": "HOLD",
+              "auroc": 0.5609564131791782,
+              "ci_low": 0.50651715925745,
+              "ci_high": 0.6141496023991748,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.614) is below release threshold (0.70).",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.4762728654399393,
+              "ci_low": 0.4259738166965206,
+              "ci_high": 0.5282742699343213,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.528) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          },
+          {
+            "budget_T": 1000,
+            "dense": {
+              "verdict": "HOLD",
+              "auroc": 0.5377313683981979,
+              "ci_low": 0.48467489686804527,
+              "ci_high": 0.5924689925636432,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.592) is below release threshold (0.70).",
+              "deep_calls": 768
+            },
+            "hierarchical": {
+              "verdict": "HOLD",
+              "auroc": 0.47376920154155133,
+              "ci_low": 0.42588425473592795,
+              "ci_high": 0.5242911374368995,
+              "n_valid": 672,
+              "n_total": 672,
+              "missing_rate": 0.0,
+              "reason": "Upper 95% CI (0.524) is below release threshold (0.70).",
+              "deep_calls": 480,
+              "call_savings_pct": 37.5
+            }
+          }
+        ],
+        "confounder_comparison": {
+          "n_graphs": 12,
+          "true_confounder_dropped": {
+            "verdict": "HOLD",
+            "auroc": 0.5478408014078787,
+            "ci_low": 0.4804243942060377,
+            "ci_high": 0.6217429267632327,
+            "n_valid": 504,
+            "n_total": 504,
+            "missing_rate": 0.0,
+            "reason": "Upper 95% CI (0.622) is below release threshold (0.70)."
+          },
+          "current_sink_dropped": {
+            "verdict": "INSUFFICIENT_POWER",
+            "auroc": 0.7008393123054013,
+            "ci_low": 0.646387572762962,
+            "ci_high": 0.7579622986327331,
+            "n_valid": 504,
+            "n_total": 504,
+            "missing_rate": 0.0,
+            "reason": "95% CI [0.646, 0.758] straddles threshold 0.70 or exceeds max half-width 0.15."
+          }
+        }
+      }
+    ]
+  }
 }

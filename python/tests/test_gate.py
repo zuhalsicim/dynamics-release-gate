@@ -6,6 +6,7 @@ from dynamics_gate.gate import (
     bootstrap_auroc_ci,
     evaluate_capability_gate,
 )
+from dynamics_gate.harness import evaluate_edge_scores, score_causal_edges
 
 
 def test_binary_auroc_exact_and_ties():
@@ -54,3 +55,34 @@ def test_bootstrap_ci_ordered():
     s = np.r_[rng.normal(1.0, 1.0, 30), rng.normal(0.0, 1.0, 30)]
     pt, lo, hi = bootstrap_auroc_ci(y, s, n_bootstrap=500, seed=7)
     assert 0.0 <= lo <= pt <= hi <= 1.0
+
+
+def test_harness_recovers_directed_scm_and_reduces_calls():
+    rng = np.random.default_rng(42)
+    T = 300
+    # 6-node coupled SCM: roots 2, 3, 4, 5; node 1 <- 2 + 3; node 0 <- 1 + 4
+    x2 = np.cumsum(rng.normal(0.0, 1.0, (T, 2)), axis=0)
+    x3 = np.cumsum(rng.normal(0.0, 1.0, (T, 2)), axis=0)
+    x4 = np.cumsum(rng.normal(0.0, 1.0, (T, 2)), axis=0)
+    x5 = np.cumsum(rng.normal(0.0, 1.0, (T, 2)), axis=0)
+    x1 = 0.8 * x2 - 0.6 * x3 + 0.35 * np.cumsum(rng.normal(0.0, 1.0, (T, 2)), axis=0)
+    x0 = 0.7 * x1 + 0.9 * x4 + 0.35 * np.cumsum(rng.normal(0.0, 1.0, (T, 2)), axis=0)
+    series = np.stack([x0, x1, x2, x3, x4, x5], axis=1)
+    A_true = np.array(
+        [
+            [0, 0, 0, 0, 0, 0],
+            [1, 0, 0, 0, 0, 0],
+            [0, 1, 0, 0, 0, 0],
+            [0, 1, 0, 0, 0, 0],
+            [1, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0],
+        ]
+    )
+
+    sc_dense, c_dense = score_causal_edges(series, hierarchical=False)
+    sc_hier, c_hier = score_causal_edges(series, hierarchical=True, screen_fraction=0.5)
+
+    assert evaluate_edge_scores(A_true, sc_dense) >= 0.85
+    assert evaluate_edge_scores(A_true, sc_hier) >= 0.85
+    assert c_hier < c_dense
+

@@ -1,0 +1,338 @@
+import { useMemo, useState } from "react";
+import { simulatePowerGrid } from "./powerGridRk4";
+
+function linePath(
+  xs: number[],
+  ys: (number | null)[],
+  xMin: number,
+  xMax: number,
+  yMin: number,
+  yMax: number,
+  w: number,
+  h: number,
+  pad: number
+): string {
+  const xSpan = xMax - xMin || 1;
+  const ySpan = yMax - yMin || 1;
+  const segments: string[] = [];
+  let drawing = false;
+  for (let i = 0; i < xs.length; i++) {
+    const y = ys[i];
+    if (y === null || !Number.isFinite(y)) {
+      drawing = false;
+      continue;
+    }
+    const px = pad + ((xs[i] - xMin) / xSpan) * (w - 2 * pad);
+    const py = h - pad - ((y - yMin) / ySpan) * (h - 2 * pad);
+    segments.push(`${drawing ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`);
+    drawing = true;
+  }
+  return segments.join(" ");
+}
+
+export function PowerGridSandbox() {
+  const [qShift, setQShift] = useState(4.5);
+  const [rate, setRate] = useState(130);
+  const [noise, setNoise] = useState(0.01);
+
+  const sim = useMemo(
+    () => simulatePowerGrid({ qShift, rate, noise, seed: 7 }),
+    [qShift, rate, noise]
+  );
+
+  const w = 460;
+  const h = 230;
+  const pad = 36;
+  const xMin = sim.time[0];
+  const xMax = sim.time[sim.time.length - 1];
+  const tZeroX = pad + ((0 - xMin) / (xMax - xMin)) * (w - 2 * pad);
+
+  const vPath = linePath(sim.time, sim.voltage, xMin, xMax, 0, 1.8, w, h, pad);
+  const qMin = 4.5;
+  const qMax = 11.5;
+  const qPath = linePath(sim.time, sim.forcing, xMin, xMax, qMin, qMax, w, h, pad);
+
+  // Normalize variance to [0, 1] on pre-collapse range for clean overlay with AR1
+  const finiteVars = sim.variance.filter(
+    (v): v is number => v !== null && Number.isFinite(v)
+  );
+  const maxVar = Math.max(...finiteVars, 1e-12);
+  const normVar = sim.variance.map((v) =>
+    v === null || !Number.isFinite(v) ? null : Math.min(1, v / maxVar)
+  );
+  const clampedAr1 = sim.ar1.map((v) =>
+    v === null || !Number.isFinite(v) ? null : Math.max(-0.5, Math.min(1.2, v))
+  );
+
+  const ar1Path = linePath(sim.time, clampedAr1, xMin, xMax, -0.5, 1.2, w, h, pad);
+  const varPath = linePath(sim.time, normVar, xMin, xMax, -0.5, 1.2, w, h, pad);
+  const belowFold = qShift < 5.34;
+
+  return (
+    <section className="section">
+      <div className="section-header">
+        <h2>1. Live Ritchie et al. (2023) 3-Bus Power Grid Simulator</h2>
+        <p className="section-sub">
+          Pure TypeScript RK4 integration running live in your browser (matching
+          TipBox PR #26 bit-for-bit). Drag ramp rate r across the critical
+          rate-induced boundary below the static fold (Q_shift &lt; 5.34).
+        </p>
+      </div>
+
+      <div className="card">
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "0.75rem",
+            marginBottom: "1rem",
+          }}
+        >
+          <div className="tabs" style={{ marginBottom: 0 }}>
+            <button
+              type="button"
+              className={`tab ${qShift === 4.5 && rate === 10 ? "active" : ""}`}
+              onClick={() => {
+                setQShift(4.5);
+                setRate(10);
+              }}
+            >
+              Safe tracking (Q=4.5, r=10)
+            </button>
+            <button
+              type="button"
+              className={`tab ${qShift === 4.5 && rate === 130 ? "active" : ""}`}
+              onClick={() => {
+                setQShift(4.5);
+                setRate(130);
+              }}
+            >
+              Rate-induced blackout (Q=4.5, r=130)
+            </button>
+            <button
+              type="button"
+              className={`tab ${qShift === 4.5 && rate === 400 ? "active" : ""}`}
+              onClick={() => {
+                setQShift(4.5);
+                setRate(400);
+              }}
+            >
+              Extreme ramp (Q=4.5, r=400)
+            </button>
+          </div>
+
+          <div>
+            <span className={`badge badge-${sim.tipped ? "HOLD" : "SHIP"}`}>
+              {sim.tipped
+                ? `BLACKOUT (V -> 0 at t=${sim.collapseTime?.toFixed(3)})`
+                : `SAFE TRACKING (min V = ${sim.minVoltage.toFixed(3)} p.u.)`}
+            </span>
+          </div>
+        </div>
+
+        <div className="controls">
+          <div className="control">
+            <label htmlFor="pg-qshift">
+              <span>Reactive demand surge Q_shift (fold at 5.34)</span>
+              <span className="mono">{qShift.toFixed(2)} p.u.</span>
+            </label>
+            <input
+              id="pg-qshift"
+              type="range"
+              min={2.0}
+              max={6.0}
+              step={0.05}
+              value={qShift}
+              onChange={(e) => setQShift(Number(e.target.value))}
+            />
+          </div>
+
+          <div className="control">
+            <label htmlFor="pg-rate">
+              <span>Forcing ramp rate r</span>
+              <span className="mono">{rate.toFixed(0)}</span>
+            </label>
+            <input
+              id="pg-rate"
+              type="range"
+              min={5}
+              max={400}
+              step={5}
+              value={rate}
+              onChange={(e) => setRate(Number(e.target.value))}
+            />
+          </div>
+
+          <div className="control">
+            <label htmlFor="pg-noise">
+              <span>Stochastic noise multiplier</span>
+              <span className="mono">{noise.toFixed(3)}</span>
+            </label>
+            <input
+              id="pg-noise"
+              type="range"
+              min={0}
+              max={0.04}
+              step={0.002}
+              value={noise}
+              onChange={(e) => setNoise(Number(e.target.value))}
+            />
+          </div>
+        </div>
+
+        <p className="chart-caption" style={{ marginBottom: "1rem" }}>
+          {belowFold
+            ? `Final demand Q_1 = ${(5 + qShift).toFixed(2)} p.u. stays strictly below the static fold bifurcation (10.34 p.u.). Any collapse here is pure rate-induced tipping.`
+            : `Final demand Q_1 = ${(5 + qShift).toFixed(2)} p.u. exceeds the static fold bifurcation (10.34 p.u.), so the upper equilibrium ceases to exist even at slow rates.`}
+        </p>
+
+        <div className="charts-grid" style={{ marginBottom: 0 }}>
+          <div className="card" style={{ background: "#fbfcfe" }}>
+            <h3 className="chart-title">Load Voltage V(t) and Demand Q_1(t)</h3>
+            <p className="chart-caption">
+              Solid line: bus voltage V(t) in [0, 1.8] p.u. Dashed gray: reactive
+              power demand ramp peaking at t = 0.
+            </p>
+            <svg
+              viewBox={`0 0 ${w} ${h}`}
+              width="100%"
+              role="img"
+              aria-label="Live power grid voltage and forcing trajectory"
+            >
+              <rect
+                x={pad}
+                y={pad}
+                width={w - 2 * pad}
+                height={h - 2 * pad}
+                fill="#ffffff"
+                stroke="#e2e8f0"
+              />
+              <line
+                x1={tZeroX}
+                y1={pad}
+                x2={tZeroX}
+                y2={h - pad}
+                stroke="#cbd5e1"
+                strokeDasharray="3 3"
+              />
+              <path
+                d={qPath}
+                fill="none"
+                stroke="#94a3b8"
+                strokeWidth="1.6"
+                strokeDasharray="4 3"
+              />
+              <path
+                d={vPath}
+                fill="none"
+                stroke={sim.tipped ? "#dc2626" : "#1d4ed8"}
+                strokeWidth="2.4"
+              />
+              <text x={pad} y={h - 10} fontSize="10" fill="#64748b">
+                t = -1.0
+              </text>
+              <text x={tZeroX - 10} y={h - 10} fontSize="10" fill="#64748b">
+                t = 0
+              </text>
+              <text x={w - pad - 32} y={h - 10} fontSize="10" fill="#64748b">
+                t = 0.5
+              </text>
+              <text x={4} y={pad + 8} fontSize="10" fill="#64748b">
+                1.8
+              </text>
+              <text x={4} y={h - pad} fontSize="10" fill="#64748b">
+                0.0
+              </text>
+            </svg>
+            <div className="legend">
+              <span className="legend-item">
+                <span
+                  className="swatch"
+                  style={{ background: sim.tipped ? "#dc2626" : "#1d4ed8" }}
+                />
+                Load voltage V(t)
+              </span>
+              <span className="legend-item">
+                <span className="swatch" style={{ background: "#94a3b8" }} />
+                Reactive demand Q_1(t)
+              </span>
+            </div>
+          </div>
+
+          <div className="card" style={{ background: "#fbfcfe" }}>
+            <h3 className="chart-title">
+              Live Rolling Indicators (AR1 vs Normalized Variance)
+            </h3>
+            <p className="chart-caption">
+              Trailing 40-sample linearly detrended window. Shows why lag-1 OLS
+              slope (AR1) climbs cleanly while variance stays suppressed before
+              voltage collapse.
+            </p>
+            <svg
+              viewBox={`0 0 ${w} ${h}`}
+              width="100%"
+              role="img"
+              aria-label="Live rolling AR1 and variance traces"
+            >
+              <rect
+                x={pad}
+                y={pad}
+                width={w - 2 * pad}
+                height={h - 2 * pad}
+                fill="#ffffff"
+                stroke="#e2e8f0"
+              />
+              <line
+                x1={tZeroX}
+                y1={pad}
+                x2={tZeroX}
+                y2={h - pad}
+                stroke="#cbd5e1"
+                strokeDasharray="3 3"
+              />
+              <path
+                d={varPath}
+                fill="none"
+                stroke="#1d4ed8"
+                strokeWidth="1.9"
+              />
+              <path
+                d={ar1Path}
+                fill="none"
+                stroke="#0f766e"
+                strokeWidth="2.2"
+              />
+              <text x={pad} y={h - 10} fontSize="10" fill="#64748b">
+                t = -1.0
+              </text>
+              <text x={tZeroX - 10} y={h - 10} fontSize="10" fill="#64748b">
+                t = 0
+              </text>
+              <text x={w - pad - 32} y={h - 10} fontSize="10" fill="#64748b">
+                t = 0.5
+              </text>
+              <text x={4} y={pad + 8} fontSize="10" fill="#64748b">
+                1.2
+              </text>
+              <text x={4} y={h - pad} fontSize="10" fill="#64748b">
+                -0.5
+              </text>
+            </svg>
+            <div className="legend">
+              <span className="legend-item">
+                <span className="swatch" style={{ background: "#0f766e" }} />
+                Rolling AR1 slope
+              </span>
+              <span className="legend-item">
+                <span className="swatch" style={{ background: "#1d4ed8" }} />
+                Normalized rolling variance
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

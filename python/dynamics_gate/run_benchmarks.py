@@ -10,6 +10,7 @@ import jax
 import numpy as np
 
 from dynamics_gate.gate import GatePolicy, evaluate_capability_gate
+from dynamics_gate.harness import run_causaldynamics_harness
 
 # Optional local paths for TipBox (with r_power_grid PR #26)
 TIPBOX_ROOT = Path(r"C:\Users\nuba\.gemini\antigravity\scratch\tipbox_audit")
@@ -253,6 +254,7 @@ def build_full_report() -> dict:
     ]
 
     tipbox_systems = run_tipbox_suite(n_per_class=25)
+    harness_report = run_causaldynamics_harness(n_systems=12)
     return {
         "generated_at": "2026-12-08",
         "default_policy": GatePolicy().to_dict() if hasattr(GatePolicy(), "to_dict") else {
@@ -276,6 +278,7 @@ def build_full_report() -> dict:
         ],
         "causaldynamics_checks": causal_checks,
         "causaldynamics_raw": cd_raw,
+        "causaldynamics_harness": harness_report,
         "tipbox_systems": tipbox_systems,
     }
 
