@@ -323,11 +323,12 @@ def make_kepler_system(eccentricity: float = 0.6) -> HamiltonianSystem:
 
 
 def make_pendulum_system(q0: float = 2.0, p0: float = 0.0) -> HamiltonianSystem:
-    """Create the nonlinear pendulum benchmark (H = 0.5 * p^2 + 1 - cos(q))."""
+    """Create the nonlinear pendulum benchmark (H = 0.5 * p^2 + 2 * sin^2(q/2))."""
     if not (math.isfinite(q0) and math.isfinite(p0)):
         raise ValueError("Pendulum initial state (q0, p0) must be finite.")
 
-    h0 = 0.5 * p0 * p0 + 1.0 - math.cos(q0)
+    sin_half_q0 = math.sin(0.5 * q0)
+    h0 = 0.5 * p0 * p0 + 2.0 * sin_half_q0 * sin_half_q0
     if h0 <= 0.0 or h0 >= 2.0:
         raise ValueError(
             "Pendulum initial state must define a librating orbit with 0 < H < 2."
@@ -335,7 +336,7 @@ def make_pendulum_system(q0: float = 2.0, p0: float = 0.0) -> HamiltonianSystem:
     if p0 == 0.0 and 0.0 < abs(q0) < math.pi:
         max_angle = abs(q0)
     else:
-        max_angle = math.acos(1.0 - h0)
+        max_angle = 2.0 * math.asin(math.sqrt(0.5 * h0))
     period = pendulum_exact_period(max_angle)
 
     def force(q: Vec) -> Vec:
@@ -345,7 +346,8 @@ def make_pendulum_system(q0: float = 2.0, p0: float = 0.0) -> HamiltonianSystem:
         return ((-math.cos(q[0]),),)
 
     def hamiltonian(q: Vec, p: Vec) -> float:
-        return 0.5 * p[0] * p[0] + 1.0 - math.cos(q[0])
+        sin_half_q = math.sin(0.5 * q[0])
+        return 0.5 * p[0] * p[0] + 2.0 * sin_half_q * sin_half_q
 
     return HamiltonianSystem(
         name="pendulum",

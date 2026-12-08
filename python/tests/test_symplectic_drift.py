@@ -215,3 +215,18 @@ def test_cli_json_pass_and_fail_exit_codes():
 def test_invalid_kepler_eccentricity_raises(bad_e: float):
     with pytest.raises(ValueError):
         sd.make_kepler_system(bad_e)
+
+
+def test_pendulum_small_amplitude_energy_avoids_cancellation():
+    """Cancellation-safe potential 2*sin^2(q/2) preserves tiny positive libration energies."""
+    sys_small_p = sd.make_pendulum_system(q0=0.0, p0=1e-8)
+    assert math.isclose(
+        sys_small_p.hamiltonian(sys_small_p.q0, sys_small_p.p0), 5e-17, rel_tol=1e-12
+    )
+    assert math.isclose(sys_small_p.exact_period, 2.0 * math.pi, rel_tol=1e-12)
+
+    sys_small_q = sd.make_pendulum_system(q0=1e-8, p0=0.0)
+    assert math.isclose(
+        sys_small_q.hamiltonian(sys_small_q.q0, sys_small_q.p0), 5e-17, rel_tol=1e-12
+    )
+    assert math.isclose(sys_small_q.exact_period, 2.0 * math.pi, rel_tol=1e-12)

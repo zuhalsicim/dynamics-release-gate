@@ -41,7 +41,7 @@ Live inspector: https://zuhalsicimkaradavut.com/dynamics-release-gate/
 
 ```bash
 # Python gate, harness, and symplectic drift tests
-cd python && pip install -e ".[dev]" && pytest
+pip install -e "./python[dev]" && pytest python/tests -v
 
 # Symplectic vs RK4 energy-drift CLI gate (pure Python stdlib)
 python python/symplectic_drift.py --benchmark all --dt 0.04 --orbits 50 --max-symplectic-energy-drift 0.02 --json
