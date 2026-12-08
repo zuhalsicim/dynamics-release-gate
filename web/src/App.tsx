@@ -483,6 +483,14 @@ export function App() {
           ))}
           <a
             className="pr-pill"
+            href="https://github.com/zuhalsicim/dynamics-release-gate"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub source
+          </a>
+          <a
+            className="pr-pill"
             href="https://zuhalsicimkaradavut.com"
             target="_blank"
             rel="noreferrer"
@@ -570,6 +578,10 @@ export function App() {
                   }))
                 }
               />
+              <div style={{ fontSize: "0.74rem", color: "#64748b", marginTop: "0.2rem" }}>
+                0% missing across all 5 TipBox systems; trips HOLD when NaNs
+                appear, e.g. <span className="mono">propagate_mlp(standardize=True)</span>.
+              </div>
             </div>
           </div>
 
