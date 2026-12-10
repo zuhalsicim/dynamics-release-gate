@@ -487,7 +487,7 @@ export function App() {
             target="_blank"
             rel="noreferrer"
           >
-            GitHub source
+            Source &amp; Star on GitHub
           </a>
           <a
             className="pr-pill"
