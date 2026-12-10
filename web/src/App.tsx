@@ -491,11 +491,9 @@ export function App() {
           </a>
           <a
             className="pr-pill"
-            href="https://zuhalsicimkaradavut.com"
-            target="_blank"
-            rel="noreferrer"
+            href="https://zuhalsicimkaradavut.com/"
           >
-            zuhalsicimkaradavut.com
+            Zuhal Karadavut
           </a>
         </div>
       </header>
@@ -753,9 +751,10 @@ export function App() {
       </section>
 
       <footer>
-        Generated {report.generated_at} by Zuhal Karadavut. Reproducible Python
-        runner and TypeScript inspector built on real JAX and PyTorch
-        trajectories from CausalDynamics and TipBox.
+        Generated {report.generated_at} by{" "}
+        <a href="https://zuhalsicimkaradavut.com/">Zuhal Karadavut</a>.
+        Reproducible Python runner and TypeScript inspector built on real JAX
+        and PyTorch trajectories from CausalDynamics and TipBox.
       </footer>
     </main>
   );
