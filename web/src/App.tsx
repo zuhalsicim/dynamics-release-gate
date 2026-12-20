@@ -1,8 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import reportData from "./data/gate_report.json";
 import { CausalHarnessPanel, CausalHarnessReport } from "./CausalHarnessPanel";
 import { evaluatePolicy, GatePolicy, IndicatorSummary, Verdict } from "./gateLogic";
 import { PowerGridSandbox } from "./PowerGridSandbox";
+import { SymplecticDriftPanel } from "./SymplecticDriftPanel";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  readonly userChoice: Promise<{
+    readonly outcome: "accepted" | "dismissed";
+    readonly platform: string;
+  }>;
+}
 
 interface CausalCheck {
   id: string;
@@ -66,8 +75,10 @@ function toPolyline(
   const ySpan = yMax - yMin || 1;
   return pts
     .map(([x, y]) => {
-      const px = pad + ((x - xMin) / xSpan) * (w - 2 * pad);
-      const py = h - pad - ((y - yMin) / ySpan) * (h - 2 * pad);
+      const cx = Math.max(xMin, Math.min(xMax, x));
+      const cy = Math.max(yMin, Math.min(yMax, y));
+      const px = pad + ((cx - xMin) / xSpan) * (w - 2 * pad);
+      const py = h - pad - ((cy - yMin) / ySpan) * (h - 2 * pad);
       return `${px.toFixed(1)},${py.toFixed(1)}`;
     })
     .join(" ");
@@ -427,6 +438,39 @@ export function App() {
     maxCiHalfWidth: 0.15,
     maxMissingRate: 0.05,
   });
+  const [installPrompt, setInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (event: Event) => {
+      if ("prompt" in event && typeof event.prompt === "function") {
+        event.preventDefault();
+        setInstallPrompt(event as BeforeInstallPromptEvent);
+      }
+    };
+    const onInstalled = () => {
+      setInstallPrompt(null);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === "accepted") {
+        setInstallPrompt(null);
+      }
+    } catch {
+      setInstallPrompt(null);
+    }
+  };
 
   const activeSystem = useMemo(
     () =>
@@ -469,7 +513,23 @@ export function App() {
           tipping systems in TipBox (including Ritchie et al. 2023 3-bus power
           grid voltage collapse).
         </p>
+        <p className="hero-guide">
+          Drag the forcing sliders, policy thresholds, or time cursors in any
+          section below to test tipping boundaries, ROC release verdicts, and
+          symplectic energy conservation live in your browser.
+        </p>
         <div className="pr-bar">
+          {installPrompt ? (
+            <button
+              type="button"
+              className="pr-pill"
+              onClick={() => {
+                void handleInstallApp();
+              }}
+            >
+              Install offline app
+            </button>
+          ) : null}
           {report.upstream_prs.map((pr) => (
             <a
               key={pr.url}
@@ -749,6 +809,8 @@ export function App() {
           </table>
         </div>
       </section>
+
+      <SymplecticDriftPanel />
 
       <footer>
         Generated {report.generated_at} by{" "}

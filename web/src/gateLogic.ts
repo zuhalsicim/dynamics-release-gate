@@ -34,10 +34,27 @@ export function evaluatePolicy(
   >,
   policy: GatePolicy
 ): RecomputedDecision {
-  if (ind.missing_rate > policy.maxMissingRate) {
+  const minAuroc = Number.isFinite(policy.minAuroc)
+    ? Math.max(0, Math.min(1, policy.minAuroc))
+    : 0.7;
+  const maxCiHalfWidth = Number.isFinite(policy.maxCiHalfWidth)
+    ? Math.max(0.001, Math.min(1, policy.maxCiHalfWidth))
+    : 0.15;
+  const maxMissingRate = Number.isFinite(policy.maxMissingRate)
+    ? Math.max(0, Math.min(1, policy.maxMissingRate))
+    : 0.05;
+
+  if (
+    !Number.isFinite(ind.missing_rate) ||
+    ind.missing_rate < 0 ||
+    ind.missing_rate > maxMissingRate
+  ) {
+    const shownRate = Number.isFinite(ind.missing_rate)
+      ? `${(ind.missing_rate * 100).toFixed(1)}%`
+      : "non-finite";
     return {
       verdict: "HOLD",
-      reason: `Missing/NaN score rate ${(ind.missing_rate * 100).toFixed(1)}% exceeds limit ${(policy.maxMissingRate * 100).toFixed(1)}%.`,
+      reason: `Missing/NaN score rate ${shownRate} exceeds limit ${(maxMissingRate * 100).toFixed(1)}%.`,
     };
   }
 
@@ -47,7 +64,8 @@ export function evaluatePolicy(
     ind.ci_high === null ||
     !Number.isFinite(ind.auroc) ||
     !Number.isFinite(ind.ci_low) ||
-    !Number.isFinite(ind.ci_high)
+    !Number.isFinite(ind.ci_high) ||
+    ind.ci_low > ind.ci_high
   ) {
     return {
       verdict: "INSUFFICIENT_POWER",
@@ -56,22 +74,22 @@ export function evaluatePolicy(
   }
 
   const halfWidth = 0.5 * (ind.ci_high - ind.ci_low);
-  if (ind.ci_high < policy.minAuroc) {
+  if (ind.ci_high < minAuroc) {
     return {
       verdict: "HOLD",
-      reason: `Upper 95% CI (${ind.ci_high.toFixed(3)}) is below threshold (${policy.minAuroc.toFixed(2)}).`,
+      reason: `Upper 95% CI (${ind.ci_high.toFixed(3)}) is below threshold (${minAuroc.toFixed(2)}).`,
     };
   }
 
-  if (ind.ci_low >= policy.minAuroc && halfWidth <= policy.maxCiHalfWidth) {
+  if (ind.ci_low >= minAuroc && halfWidth <= maxCiHalfWidth) {
     return {
       verdict: "SHIP",
-      reason: `Lower 95% CI (${ind.ci_low.toFixed(3)}) clears threshold (${policy.minAuroc.toFixed(2)}) with half-width ${halfWidth.toFixed(3)}.`,
+      reason: `Lower 95% CI (${ind.ci_low.toFixed(3)}) clears threshold (${minAuroc.toFixed(2)}) with half-width ${halfWidth.toFixed(3)}.`,
     };
   }
 
   return {
     verdict: "INSUFFICIENT_POWER",
-    reason: `95% CI [${ind.ci_low.toFixed(3)}, ${ind.ci_high.toFixed(3)}] straddles ${policy.minAuroc.toFixed(2)} or exceeds max half-width ${policy.maxCiHalfWidth.toFixed(2)}.`,
+    reason: `95% CI [${ind.ci_low.toFixed(3)}, ${ind.ci_high.toFixed(3)}] straddles ${minAuroc.toFixed(2)} or exceeds max half-width ${maxCiHalfWidth.toFixed(2)}.`,
   };
 }

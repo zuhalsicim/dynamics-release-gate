@@ -132,21 +132,22 @@ export function computeRollingIndicators(
   const n = series.length;
   const ar1: (number | null)[] = new Array(n).fill(null);
   const variance: (number | null)[] = new Array(n).fill(null);
-  if (window < 4 || n < window) return { ar1, variance };
+  const win = Number.isFinite(window) ? Math.trunc(window) : 0;
+  if (win < 4 || n < win) return { ar1, variance };
 
-  const time = new Array(window);
+  const time = new Array(win);
   let timeNorm = 0;
-  for (let i = 0; i < window; i++) {
-    const ti = i - (window - 1) / 2;
+  for (let i = 0; i < win; i++) {
+    const ti = i - (win - 1) / 2;
     time[i] = ti;
     timeNorm += ti * ti;
   }
 
-  for (let end = window - 1; end < n; end++) {
-    const start = end - window + 1;
+  for (let end = win - 1; end < n; end++) {
+    const start = end - win + 1;
     let mean = 0;
     let allFinite = true;
-    for (let i = 0; i < window; i++) {
+    for (let i = 0; i < win; i++) {
       const v = series[start + i];
       if (!Number.isFinite(v)) {
         allFinite = false;
@@ -155,26 +156,26 @@ export function computeRollingIndicators(
       mean += v;
     }
     if (!allFinite) continue;
-    mean /= window;
+    mean /= win;
 
     let slopeNum = 0;
-    for (let i = 0; i < window; i++) {
+    for (let i = 0; i < win; i++) {
       slopeNum += (series[start + i] - mean) * time[i];
     }
     const slope = slopeNum / timeNorm;
 
-    const resid = new Array(window);
+    const resid = new Array(win);
     let varSum = 0;
-    for (let i = 0; i < window; i++) {
+    for (let i = 0; i < win; i++) {
       const r = series[start + i] - mean - slope * time[i];
       resid[i] = r;
       varSum += r * r;
     }
-    const vVal = varSum / window;
+    const vVal = varSum / win;
     variance[end] = vVal;
 
     // Lag-1 OLS slope on detrended residuals
-    const m = window - 1;
+    const m = win - 1;
     let mx = 0;
     let my = 0;
     for (let i = 0; i < m; i++) {
@@ -198,7 +199,17 @@ export function computeRollingIndicators(
 }
 
 export function simulatePowerGrid(params: PowerGridParams): PowerGridSimResult {
-  const { qShift, rate, noise, seed = 7 } = params;
+  const rawSeed = params.seed ?? 7;
+  const qShift = Number.isFinite(params.qShift)
+    ? Math.max(0.0, Math.min(20.0, params.qShift))
+    : 4.5;
+  const rate = Number.isFinite(params.rate)
+    ? Math.max(0.1, Math.min(2000.0, params.rate))
+    : 130.0;
+  const noise = Number.isFinite(params.noise)
+    ? Math.max(0.0, Math.min(1.0, params.noise))
+    : 0.0;
+  const seed = Number.isFinite(rawSeed) ? Math.trunc(rawSeed) : 7;
   const dtInner = 0.0005;
   const stride = 10; // Output spacing 0.005 -> 301 points on [-1.0, 0.5]
   const tStart = -1.0;

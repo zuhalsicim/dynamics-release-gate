@@ -2,7 +2,7 @@
 
 A calibrated three-state capability release gate (`SHIP`, `HOLD`, `INSUFFICIENT_POWER`) and interactive diagnostics inspector for dynamical systems benchmarks, built on `kausable/CausalDynamics` and `juannat7/tipbox`.
 
-Live inspector: https://zuhalsicimkaradavut.com/dynamics-release-gate/
+Live inspector: https://zuhalsicimkaradavut.com/dynamics-release-gate/ · Mirror: https://huggingface.co/spaces/ZuhalSicim/dynamics-release-gate
 
 ## What it includes
 

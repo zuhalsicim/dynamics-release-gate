@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from dynamics_gate.gate import (
     GatePolicy,
@@ -85,4 +86,20 @@ def test_harness_recovers_directed_scm_and_reduces_calls():
     assert evaluate_edge_scores(A_true, sc_dense) >= 0.85
     assert evaluate_edge_scores(A_true, sc_hier) >= 0.85
     assert c_hier < c_dense
+
+
+def test_binary_auroc_and_gate_reject_invalid_labels_or_shapes():
+    with pytest.raises(ValueError, match="binary labels"):
+        binary_auroc(np.array([0, 1, 2]), np.array([0.1, 0.5, 0.9]))
+
+    with pytest.raises(ValueError, match="binary labels"):
+        binary_auroc(np.array([-1, 1]), np.array([0.2, 0.8]))
+
+    with pytest.raises(ValueError, match="1D arrays of equal length"):
+        evaluate_capability_gate(np.array([1, 0, 1]), np.array([0.9, 0.1]))
+
+    empty_dec = evaluate_capability_gate(np.array([], dtype=int), np.array([], dtype=float))
+    assert empty_dec.verdict == "HOLD"
+    assert empty_dec.missing_rate == 1.0
+
 

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type PointerEvent, useMemo, useRef, useState } from "react";
 import { simulatePowerGrid } from "./powerGridRk4";
 
 function linePath(
@@ -22,8 +22,9 @@ function linePath(
       drawing = false;
       continue;
     }
+    const clampedY = Math.max(yMin, Math.min(yMax, y));
     const px = pad + ((xs[i] - xMin) / xSpan) * (w - 2 * pad);
-    const py = h - pad - ((y - yMin) / ySpan) * (h - 2 * pad);
+    const py = h - pad - ((clampedY - yMin) / ySpan) * (h - 2 * pad);
     segments.push(`${drawing ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)}`);
     drawing = true;
   }
@@ -34,6 +35,8 @@ export function PowerGridSandbox() {
   const [qShift, setQShift] = useState(4.5);
   const [rate, setRate] = useState(130);
   const [noise, setNoise] = useState(0.01);
+  const [scrubIdx, setScrubIdx] = useState<number | null>(null);
+  const scrubbingRef = useRef<boolean>(false);
 
   const sim = useMemo(
     () => simulatePowerGrid({ qShift, rate, noise, seed: 7 }),
@@ -52,21 +55,52 @@ export function PowerGridSandbox() {
   const qMax = 11.5;
   const qPath = linePath(sim.time, sim.forcing, xMin, xMax, qMin, qMax, w, h, pad);
 
-  // Normalize variance to [0, 1] on pre-collapse range for clean overlay with AR1
-  const finiteVars = sim.variance.filter(
-    (v): v is number => v !== null && Number.isFinite(v)
+  // Normalize variance strictly on the pre-collapse trajectory so post-blackout cliff jumps do not mask pre-transition signals
+  const preCollapseVars = sim.variance.filter(
+    (v, idx): v is number =>
+      v !== null &&
+      Number.isFinite(v) &&
+      (sim.collapseTime === null || sim.time[idx] < sim.collapseTime)
   );
-  const maxVar = Math.max(...finiteVars, 1e-12);
-  const normVar = sim.variance.map((v) =>
-    v === null || !Number.isFinite(v) ? null : Math.min(1, v / maxVar)
+  const maxVar = Math.max(...preCollapseVars, 1e-12);
+  const normVar = sim.variance.map((v, idx) =>
+    v === null ||
+    !Number.isFinite(v) ||
+    (sim.collapseTime !== null && sim.time[idx] >= sim.collapseTime)
+      ? null
+      : Math.min(1, v / maxVar)
   );
-  const clampedAr1 = sim.ar1.map((v) =>
-    v === null || !Number.isFinite(v) ? null : Math.max(-0.5, Math.min(1.2, v))
+  const clampedAr1 = sim.ar1.map((v, idx) =>
+    v === null ||
+    !Number.isFinite(v) ||
+    (sim.collapseTime !== null && sim.time[idx] >= sim.collapseTime)
+      ? null
+      : Math.max(-0.5, Math.min(1.2, v))
   );
 
   const ar1Path = linePath(sim.time, clampedAr1, xMin, xMax, -0.5, 1.2, w, h, pad);
   const varPath = linePath(sim.time, normVar, xMin, xMax, -0.5, 1.2, w, h, pad);
   const belowFold = qShift < 5.34;
+
+  const updateScrub = (e: PointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const svgX = relX * w;
+    const frac = Math.max(0, Math.min(1, (svgX - pad) / (w - 2 * pad)));
+    const idx = Math.round(frac * (sim.time.length - 1));
+    setScrubIdx(Math.max(0, Math.min(sim.time.length - 1, idx)));
+  };
+
+  const endScrub = () => {
+    scrubbingRef.current = false;
+  };
+
+  const activeIdx =
+    scrubIdx !== null && scrubIdx < sim.time.length ? scrubIdx : null;
+  const cursorX =
+    activeIdx !== null
+      ? pad + ((sim.time[activeIdx] - xMin) / (xMax - xMin)) * (w - 2 * pad)
+      : null;
 
   return (
     <section className="section">
@@ -189,17 +223,30 @@ export function PowerGridSandbox() {
         </p>
 
         <div className="charts-grid" style={{ marginBottom: 0 }}>
-          <div className="card" style={{ background: "#fbfcfe" }}>
+          <div className="card" style={{ background: "var(--surface-tint)" }}>
             <h3 className="chart-title">Load Voltage V(t) and Demand Q_1(t)</h3>
             <p className="chart-caption">
-              Solid line: bus voltage V(t) in [0, 1.8] p.u. Dashed gray: reactive
-              power demand ramp peaking at t = 0.
+              {activeIdx !== null
+                ? `Cursor t = ${sim.time[activeIdx].toFixed(3)}: V = ${sim.voltage[activeIdx].toFixed(3)} p.u., Q_1 = ${sim.forcing[activeIdx].toFixed(2)} p.u.`
+                : "Solid line: bus voltage V(t) in [0, 1.8] p.u. Dashed gray: reactive demand ramp peaking at t = 0. Drag across plot to inspect."}
             </p>
             <svg
               viewBox={`0 0 ${w} ${h}`}
               width="100%"
               role="img"
               aria-label="Live power grid voltage and forcing trajectory"
+              style={{ touchAction: "none", cursor: "crosshair" }}
+              onPointerDown={(e) => {
+                scrubbingRef.current = true;
+                updateScrub(e);
+              }}
+              onPointerMove={(e) => {
+                if (scrubbingRef.current) updateScrub(e);
+              }}
+              onPointerUp={endScrub}
+              onPointerLeave={endScrub}
+              onPointerCancel={endScrub}
+              onLostPointerCapture={endScrub}
             >
               <rect
                 x={pad}
@@ -207,7 +254,7 @@ export function PowerGridSandbox() {
                 width={w - 2 * pad}
                 height={h - 2 * pad}
                 fill="#ffffff"
-                stroke="#e2e8f0"
+                stroke="#dfd9ce"
               />
               <line
                 x1={tZeroX}
@@ -217,6 +264,16 @@ export function PowerGridSandbox() {
                 stroke="#cbd5e1"
                 strokeDasharray="3 3"
               />
+              {cursorX !== null ? (
+                <line
+                  x1={cursorX}
+                  y1={pad}
+                  x2={cursorX}
+                  y2={h - pad}
+                  stroke="#b45309"
+                  strokeDasharray="2 2"
+                />
+              ) : null}
               <path
                 d={qPath}
                 fill="none"
@@ -261,20 +318,32 @@ export function PowerGridSandbox() {
             </div>
           </div>
 
-          <div className="card" style={{ background: "#fbfcfe" }}>
+          <div className="card" style={{ background: "var(--surface-tint)" }}>
             <h3 className="chart-title">
-              Live Rolling Indicators (AR1 vs Normalized Variance)
+              Live Rolling Indicators (AR1 vs Pre-Collapse Variance)
             </h3>
             <p className="chart-caption">
-              Trailing 40-sample linearly detrended window. Shows why lag-1 OLS
-              slope (AR1) climbs cleanly while variance stays suppressed before
-              voltage collapse.
+              {activeIdx !== null
+                ? `Cursor t = ${sim.time[activeIdx].toFixed(3)}: AR1 = ${clampedAr1[activeIdx] !== null ? clampedAr1[activeIdx]!.toFixed(3) : "n/a"}, norm Var = ${normVar[activeIdx] !== null ? normVar[activeIdx]!.toFixed(3) : "n/a"}`
+                : "Trailing 40-sample linearly detrended pre-collapse window. Lag-1 OLS slope (AR1) climbs cleanly before voltage collapse."}
             </p>
             <svg
               viewBox={`0 0 ${w} ${h}`}
               width="100%"
               role="img"
               aria-label="Live rolling AR1 and variance traces"
+              style={{ touchAction: "none", cursor: "crosshair" }}
+              onPointerDown={(e) => {
+                scrubbingRef.current = true;
+                updateScrub(e);
+              }}
+              onPointerMove={(e) => {
+                if (scrubbingRef.current) updateScrub(e);
+              }}
+              onPointerUp={endScrub}
+              onPointerLeave={endScrub}
+              onPointerCancel={endScrub}
+              onLostPointerCapture={endScrub}
             >
               <rect
                 x={pad}
@@ -282,7 +351,7 @@ export function PowerGridSandbox() {
                 width={w - 2 * pad}
                 height={h - 2 * pad}
                 fill="#ffffff"
-                stroke="#e2e8f0"
+                stroke="#dfd9ce"
               />
               <line
                 x1={tZeroX}
@@ -292,6 +361,16 @@ export function PowerGridSandbox() {
                 stroke="#cbd5e1"
                 strokeDasharray="3 3"
               />
+              {cursorX !== null ? (
+                <line
+                  x1={cursorX}
+                  y1={pad}
+                  x2={cursorX}
+                  y2={h - pad}
+                  stroke="#b45309"
+                  strokeDasharray="2 2"
+                />
+              ) : null}
               <path
                 d={varPath}
                 fill="none"

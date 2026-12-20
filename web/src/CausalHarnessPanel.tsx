@@ -62,9 +62,10 @@ export function CausalHarnessPanel({
   const yMax = 1.02;
 
   const toXY = (budgetT: number, val: number): [number, number] => {
+    const clamped = Math.max(yMin, Math.min(yMax, val));
     const px =
       pad + ((Math.log10(budgetT) - xMin) / (xMax - xMin || 1)) * (w - 2 * pad);
-    const py = h - pad - ((val - yMin) / (yMax - yMin)) * (h - 2 * pad);
+    const py = h - pad - ((clamped - yMin) / (yMax - yMin)) * (h - 2 * pad);
     return [px, py];
   };
 

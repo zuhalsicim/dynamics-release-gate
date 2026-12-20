@@ -39,10 +39,30 @@ class GateDecision:
         return asdict(self)
 
 
+def _validate_binary_inputs(y_true: np.ndarray, scores: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    y_raw = np.asarray(y_true)
+    s = np.asarray(scores, dtype=float)
+    if y_raw.ndim != 1 or s.ndim != 1 or y_raw.shape != s.shape:
+        raise ValueError(
+            f"y_true and scores must be 1D arrays of equal length; got {y_raw.shape} vs {s.shape}."
+        )
+    if y_raw.dtype == bool:
+        y = y_raw.astype(int)
+    elif np.issubdtype(y_raw.dtype, np.integer):
+        y = y_raw.astype(int)
+    else:
+        y_float = np.asarray(y_raw, dtype=float)
+        if not np.all(np.isfinite(y_float)) or not np.all(np.floor(y_float) == y_float):
+            raise ValueError("y_true must contain only binary labels 0 and 1.")
+        y = y_float.astype(int)
+    if y.size > 0 and not np.all((y == 0) | (y == 1)):
+        raise ValueError("y_true must contain only binary labels 0 and 1.")
+    return y, s
+
+
 def binary_auroc(y_true: np.ndarray, scores: np.ndarray) -> float:
     """Compute exact tie-aware binary AUROC on finite scores."""
-    y = np.asarray(y_true, dtype=int)
-    s = np.asarray(scores, dtype=float)
+    y, s = _validate_binary_inputs(y_true, scores)
     valid = np.isfinite(s)
     y = y[valid]
     s = s[valid]
@@ -54,7 +74,7 @@ def binary_auroc(y_true: np.ndarray, scores: np.ndarray) -> float:
     y_sorted = y[order]
     s_sorted = s[order]
     endpoints = np.r_[np.flatnonzero(s_sorted[1:] != s_sorted[:-1]), s_sorted.size - 1]
-    pos = np.cumsum(y_sorted)[endpoints]
+    pos = np.cumsum(y_sorted == 1)[endpoints]
     neg = endpoints + 1 - pos
     tpr = np.r_[0.0, pos / n_pos]
     fpr = np.r_[0.0, neg / n_neg]
@@ -70,8 +90,11 @@ def bootstrap_auroc_ci(
     alpha: float = 0.05,
 ) -> tuple[float, float, float]:
     """Stratified percentile bootstrap confidence interval for AUROC."""
-    y = np.asarray(y_true, dtype=int)
-    s = np.asarray(scores, dtype=float)
+    if n_bootstrap < 1:
+        raise ValueError("n_bootstrap must be at least 1.")
+    if not (0.0 < alpha < 1.0):
+        raise ValueError("alpha must satisfy 0 < alpha < 1.")
+    y, s = _validate_binary_inputs(y_true, scores)
     valid = np.isfinite(s)
     y = y[valid]
     s = s[valid]
@@ -113,8 +136,13 @@ def evaluate_capability_gate(
     - INSUFFICIENT_POWER when the confidence interval straddles ``min_auroc`` or is too wide
       to distinguish passing from failing cleanly.
     """
-    y = np.asarray(y_true, dtype=int)
-    s = np.asarray(scores, dtype=float)
+    y, s = _validate_binary_inputs(y_true, scores)
+    if not (0.0 <= policy.min_auroc <= 1.0) or not np.isfinite(policy.min_auroc):
+        raise ValueError("policy.min_auroc must lie in [0, 1].")
+    if policy.max_ci_half_width <= 0.0 or not np.isfinite(policy.max_ci_half_width):
+        raise ValueError("policy.max_ci_half_width must be finite and positive.")
+    if not (0.0 <= policy.max_missing_rate <= 1.0) or not np.isfinite(policy.max_missing_rate):
+        raise ValueError("policy.max_missing_rate must lie in [0, 1].")
     n_total = int(y.size)
     valid_mask = np.isfinite(s)
     n_valid = int(np.sum(valid_mask))

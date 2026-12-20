@@ -67,4 +67,32 @@ describe("evaluatePolicy", () => {
     );
     expect(res.verdict).toBe("HOLD");
   });
+
+  it("fails closed on NaN missing_rate or inverted confidence bounds", () => {
+    const nanMissing = evaluatePolicy(
+      {
+        auroc: 0.95,
+        ci_low: 0.9,
+        ci_high: 0.99,
+        missing_rate: Number.NaN,
+        n_valid: 50,
+        n_total: 50,
+      },
+      basePolicy
+    );
+    expect(nanMissing.verdict).toBe("HOLD");
+
+    const invertedCi = evaluatePolicy(
+      {
+        auroc: 0.85,
+        ci_low: 0.9,
+        ci_high: 0.8,
+        missing_rate: 0.0,
+        n_valid: 50,
+        n_total: 50,
+      },
+      basePolicy
+    );
+    expect(invertedCi.verdict).toBe("INSUFFICIENT_POWER");
+  });
 });

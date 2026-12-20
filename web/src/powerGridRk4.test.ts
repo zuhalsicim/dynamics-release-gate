@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { simulatePowerGrid } from "./powerGridRk4";
+import { computeRollingIndicators, simulatePowerGrid } from "./powerGridRk4";
 
 describe("simulatePowerGrid (Ritchie 2023 3-bus RK4)", () => {
   it("tracks the upper voltage equilibrium under slow forcing (r=10, Q_shift=4.5)", () => {
@@ -23,5 +23,21 @@ describe("simulatePowerGrid (Ritchie 2023 3-bus RK4)", () => {
     const finiteVar = res.variance.filter((v) => v !== null && Number.isFinite(v));
     expect(finiteAr1.length).toBeGreaterThan(100);
     expect(finiteVar.length).toBeGreaterThan(100);
+  });
+
+  it("clamps NaN, Infinity, negative parameters, and fractional rolling windows safely", () => {
+    const res = simulatePowerGrid({
+      qShift: Number.NaN,
+      rate: Number.POSITIVE_INFINITY,
+      noise: -0.5,
+      seed: Number.NaN,
+    });
+    expect(res.voltage.every((v) => Number.isFinite(v))).toBe(true);
+    expect(res.forcing.every((q) => Number.isFinite(q))).toBe(true);
+
+    const fracWin = computeRollingIndicators([1, 2, 3, 4, 5, 6], 4.7);
+    expect(fracWin.variance.length).toBe(6);
+    const nanWin = computeRollingIndicators([1, 2, 3, 4, 5, 6], Number.NaN);
+    expect(nanWin.variance.every((v) => v === null)).toBe(true);
   });
 });
