@@ -791,7 +791,7 @@ export function App() {
                     {chk.pr ? (
                       <div style={{ marginTop: "0.3rem" }}>
                         <a href={chk.pr} target="_blank" rel="noreferrer">
-                          PR #7
+                          {`PR #${chk.pr.split("/").pop()}`}
                         </a>
                       </div>
                     ) : null}

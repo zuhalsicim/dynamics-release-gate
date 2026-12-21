@@ -1,4 +1,5 @@
 import { type PointerEvent, useMemo, useRef, useState } from "react";
+import { GridDispatchGame } from "./GridDispatchGame";
 import { simulatePowerGrid } from "./powerGridRk4";
 
 function linePath(
@@ -32,6 +33,7 @@ function linePath(
 }
 
 export function PowerGridSandbox() {
+  const [mode, setMode] = useState<"game" | "inspector">("game");
   const [qShift, setQShift] = useState(4.5);
   const [rate, setRate] = useState(130);
   const [noise, setNoise] = useState(0.01);
@@ -105,16 +107,44 @@ export function PowerGridSandbox() {
   return (
     <section className="section">
       <div className="section-header">
-        <h2>1. Live Ritchie et al. (2023) 3-Bus Power Grid Simulator</h2>
-        <p className="section-sub">
-          Pure TypeScript RK4 integration running live in your browser (matching
-          TipBox PR #26 bit-for-bit). Drag ramp rate r across the critical
-          rate-induced boundary below the static fold (Q_shift &lt; 5.34).
-        </p>
+        <div>
+          <h2>1. Ritchie et al. (2023) 3-Bus Power Grid: Interactive Game &amp; RK4 Simulator</h2>
+          <p className="section-sub">
+            Pure TypeScript RK4 physics running live in your browser (matching
+            TipBox PR #26 bit-for-bit). Play as grid operator to feel rate-induced
+            blackouts below the 10.34 p.u. static fold, or switch to the parameter
+            inspector.
+          </p>
+        </div>
+
+        <div className="mode-switch" role="tablist" aria-label="Power grid view mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "game"}
+            className={`mode-switch-btn ${mode === "game" ? "active" : ""}`}
+            onClick={() => setMode("game")}
+          >
+            Grid Operator Game
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "inspector"}
+            className={`mode-switch-btn ${mode === "inspector" ? "active" : ""}`}
+            onClick={() => setMode("inspector")}
+          >
+            RK4 Parameter Inspector
+          </button>
+        </div>
       </div>
 
       <div className="card">
-        <div
+        {mode === "game" ? (
+          <GridDispatchGame />
+        ) : (
+          <>
+            <div
           style={{
             display: "flex",
             flexWrap: "wrap",
@@ -411,6 +441,8 @@ export function PowerGridSandbox() {
             </div>
           </div>
         </div>
+          </>
+        )}
       </div>
     </section>
   );

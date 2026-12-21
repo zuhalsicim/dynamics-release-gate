@@ -13,6 +13,18 @@
       "title": "Fix solve_random_systems to integrate selected models and return matching system names"
     },
     {
+      "repo": "kausable/CausalDynamics",
+      "number": 10,
+      "url": "https://github.com/kausable/CausalDynamics/pull/10",
+      "title": "Fix confounder axis convention for coupled SCMs in check_confounders and process_confounders"
+    },
+    {
+      "repo": "kausable/CausalDynamics",
+      "number": 11,
+      "url": "https://github.com/kausable/CausalDynamics/pull/11",
+      "title": "Guard zero-variance standardization against NaN in propagate_mlp and initialize_x"
+    },
+    {
       "repo": "juannat7/tipbox",
       "number": 26,
       "url": "https://github.com/juannat7/tipbox/pull/26",
@@ -36,24 +48,24 @@
       "id": "standardize_dead_relu_nan",
       "title": "propagate_mlp(standardize=True) zero-variance NaN",
       "module": "src/causaldynamics/mlp.py:112-117 & initialization.py:165-170",
-      "pr": null,
+      "pr": "https://github.com/kausable/CausalDynamics/pull/11",
       "verdict_before": "HOLD",
-      "verdict_after": "HOLD",
+      "verdict_after": "SHIP",
       "metric_label": "Graphs with NaN under mixed / ReLU activations (200 SCMs)",
       "value_before": "1.5% mixed / 5.0% ReLU (100% non-root in initialize_x)",
-      "value_after": "Open (eval.py masks NaN to 0 via nan_to_num)",
+      "value_after": "0.0% NaN (torch.where zero-variance guard; 14/14 tests)",
       "summary": "Dividing by sqrt(res_var) without a variance floor turns dead-ReLU outputs into 0/0 NaNs that infect 33.3% of downstream nodes on average when triggered."
     },
     {
       "id": "process_confounders_axis",
       "title": "process_confounders axis convention on coupled SCMs",
       "module": "src/causaldynamics/utils.py:135,171",
-      "pr": null,
+      "pr": "https://github.com/kausable/CausalDynamics/pull/10",
       "verdict_before": "HOLD",
-      "verdict_after": "HOLD",
+      "verdict_after": "SHIP",
       "metric_label": "Dropped node on canonical 4-node confounded DAG (3->1->0, 3->2->0)",
       "value_before": "Dropped node 0 (sink/collider) instead of node 3 (confounder)",
-      "value_after": "Open (simple systems j->i pass; coupled i->j inverted)",
+      "value_after": "Drops confounder node 3 (out_dim sum for node SCMs; 16/16 tests)",
       "summary": "Summing over in_dim counts children for Jacobian matrices (j->i) but counts parents for coupled SCMs (i->j), dropping the collider/sink instead of the unobserved confounder."
     },
     {
