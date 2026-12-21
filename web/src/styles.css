@@ -614,7 +614,7 @@ footer {
 
 .game-slider-wrap {
   position: relative;
-  padding-bottom: 1.1rem;
+  padding-bottom: 0.4rem;
 }
 
 .game-slider-wrap input[type="range"] {
@@ -626,23 +626,44 @@ footer {
 
 .game-slider-markers {
   position: relative;
-  height: 16px;
+  height: 32px;
   font-family: var(--mono);
   font-size: 0.7rem;
 }
 
+.game-marker-tick {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+}
+
+.game-marker-tick-target {
+  background: #059669;
+}
+
+.game-marker-tick-fold {
+  background: #dc2626;
+}
+
 .game-marker {
   position: absolute;
-  transform: translateX(-50%);
+  transform: translateX(-100%);
+  padding-right: 2px;
   white-space: nowrap;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .game-marker-target {
+  top: 3px;
   color: #065f46;
 }
 
 .game-marker-fold {
+  top: 17px;
   color: #991b1b;
 }
 

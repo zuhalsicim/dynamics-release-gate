@@ -722,16 +722,24 @@ export function GridDispatchGame() {
             />
             <div className="game-slider-markers" aria-hidden="true">
               <span
+                className="game-marker-tick game-marker-tick-target"
+                style={{ left: `${targetSliderPct}%` }}
+              />
+              <span
+                className="game-marker-tick game-marker-tick-fold"
+                style={{ left: `${foldSliderPct}%` }}
+              />
+              <span
                 className="game-marker game-marker-target"
                 style={{ left: `${targetSliderPct}%` }}
               >
-                ▲ Target {level.targetQ.toFixed(2)}
+                Target {level.targetQ.toFixed(2)} ▲
               </span>
               <span
                 className="game-marker game-marker-fold"
                 style={{ left: `${foldSliderPct}%` }}
               >
-                ▲ Cliff 10.34
+                Cliff 10.34 ▲
               </span>
             </div>
           </div>
