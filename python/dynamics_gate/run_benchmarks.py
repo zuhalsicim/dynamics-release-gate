@@ -1,3 +1,6 @@
+# Copyright 2026 Zuhal Karadavut
+# SPDX-License-Identifier: Apache-2.0
+
 """Generate real benchmark data for dynamics-release-gate from TipBox and CausalDynamics."""
 
 from __future__ import annotations
@@ -19,7 +22,6 @@ if TIPBOX_ROOT.exists() and str(TIPBOX_ROOT) not in sys.path:
 
 import tipbox  # noqa: E402
 from tipbox import indicators, metrics  # noqa: E402
-
 
 SYSTEM_SPECS = [
     {
@@ -211,9 +213,16 @@ def build_full_report() -> dict:
             "verdict_before": "HOLD",
             "verdict_after": "SHIP",
             "metric_label": "Wrong ground-truth graph rate (200 3D draws)",
-            "value_before": f"{cd_raw['audit_1_pre_pr7_mismatch']['wrong_ground_truth_graph_rate'] * 100:.1f}% (mean SHD {cd_raw['audit_1_pre_pr7_mismatch']['mean_edge_shd_out_of_9']:.2f}/9)",
+            "value_before": (
+                f"{cd_raw['audit_1_pre_pr7_mismatch']['wrong_ground_truth_graph_rate'] * 100:.1f}% "
+                f"(mean SHD {cd_raw['audit_1_pre_pr7_mismatch']['mean_edge_shd_out_of_9']:.2f}/9)"
+            ),
             "value_after": "0.0% (5/5 exact dysts match; 17/17 tests)",
-            "summary": "Selected models were instantiated and never called; every trajectory came from a fallback attractor explicitly excluding selected_systems[i], corrupting Jacobian adjacency ground truth.",
+            "summary": (
+                "Selected models were instantiated and never called; every trajectory came from a "
+                "fallback attractor explicitly excluding selected_systems[i], corrupting Jacobian "
+                "adjacency ground truth."
+            ),
         },
         {
             "id": "standardize_dead_relu_nan",
@@ -223,9 +232,17 @@ def build_full_report() -> dict:
             "verdict_before": "HOLD",
             "verdict_after": "HOLD",
             "metric_label": "Graphs with NaN under mixed / ReLU activations (200 SCMs)",
-            "value_before": f"{cd_raw['audit_2_standardize_nan_rate']['propagate_mlp_standardize_mixed_nan_rate'] * 100:.1f}% mixed / {cd_raw['audit_2_standardize_nan_rate']['propagate_mlp_standardize_relu_nan_rate'] * 100:.1f}% ReLU (100% non-root in initialize_x)",
+            "value_before": (
+                f"{cd_raw['audit_2_standardize_nan_rate']['propagate_mlp_standardize_mixed_nan_rate'] * 100:.1f}% "
+                "mixed / "
+                f"{cd_raw['audit_2_standardize_nan_rate']['propagate_mlp_standardize_relu_nan_rate'] * 100:.1f}% "
+                "ReLU (100% non-root in initialize_x)"
+            ),
             "value_after": "Open (eval.py masks NaN to 0 via nan_to_num)",
-            "summary": "Dividing by sqrt(res_var) without a variance floor turns dead-ReLU outputs into 0/0 NaNs that infect 33.3% of downstream nodes on average when triggered.",
+            "summary": (
+                "Dividing by sqrt(res_var) without a variance floor turns dead-ReLU outputs into "
+                "0/0 NaNs that infect 33.3% of downstream nodes on average when triggered."
+            ),
         },
         {
             "id": "process_confounders_axis",
@@ -235,9 +252,17 @@ def build_full_report() -> dict:
             "verdict_before": "HOLD",
             "verdict_after": "HOLD",
             "metric_label": "Dropped node on canonical 4-node confounded DAG (3->1->0, 3->2->0)",
-            "value_before": f"Dropped node {cd_raw['audit_3_confounder_axis_convention']['coupled_4node_dropped_node'][0]} (sink/collider) instead of node {cd_raw['audit_3_confounder_axis_convention']['coupled_4node_true_confounder']} (confounder)",
+            "value_before": (
+                f"Dropped node {cd_raw['audit_3_confounder_axis_convention']['coupled_4node_dropped_node'][0]} "
+                "(sink/collider) instead of node "
+                f"{cd_raw['audit_3_confounder_axis_convention']['coupled_4node_true_confounder']} (confounder)"
+            ),
             "value_after": "Open (simple systems j->i pass; coupled i->j inverted)",
-            "summary": "Summing over in_dim counts children for Jacobian matrices (j->i) but counts parents for coupled SCMs (i->j), dropping the collider/sink instead of the unobserved confounder.",
+            "summary": (
+                "Summing over in_dim counts children for Jacobian matrices (j->i) but counts "
+                "parents for coupled SCMs (i->j), dropping the collider/sink instead of the "
+                "unobserved confounder."
+            ),
         },
         {
             "id": "float32_trajectory_truncation",
@@ -249,7 +274,10 @@ def build_full_report() -> dict:
             "metric_label": "Relative L2 truncation error across 5 chaotic attractors",
             "value_before": "2.2e-8 to 2.6e-8 (max lag-1 corr shift <= 1.1e-8)",
             "value_after": "Benign (null finding confirmed)",
-            "summary": "Unlike large-background climate stencils, zero-centered chaotic attractors keep full lag-1 correlation accuracy after float64-to-float32 conversion.",
+            "summary": (
+                "Unlike large-background climate stencils, zero-centered chaotic attractors keep "
+                "full lag-1 correlation accuracy after float64-to-float32 conversion."
+            ),
         },
     ]
 

@@ -1,0 +1,7 @@
+[files]
+extend-exclude = ["web/src/data/gate_report.json"]
+
+[default.extend-words]
+acf = "acf"
+fpr = "fpr"
+nd = "nd"

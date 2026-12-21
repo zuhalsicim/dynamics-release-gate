@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "dynamics-release-gate"
 version = "1.2.0"
 description = "Calibrated capability release gate for dynamical systems (CausalDynamics and TipBox)"
+license = { text = "Apache-2.0" }
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.26",
@@ -21,3 +22,11 @@ py-modules = ["symplectic_drift"]
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["dynamics_gate*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["python"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

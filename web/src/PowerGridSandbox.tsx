@@ -1,3 +1,6 @@
+// Copyright 2026 Zuhal Karadavut
+// SPDX-License-Identifier: Apache-2.0
+
 import { type PointerEvent, useMemo, useRef, useState } from "react";
 import { GridDispatchGame } from "./GridDispatchGame";
 import { simulatePowerGrid } from "./powerGridRk4";

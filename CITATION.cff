@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use dynamics-release-gate in your research, please cite it using the metadata below."
+type: software
+title: "dynamics-release-gate: calibrated capability and symplectic conservation release gate for dynamical systems"
+version: "1.2.0"
+date-released: "2026-12-20"
+license: Apache-2.0
+url: "https://zuhalsicimkaradavut.com/dynamics-release-gate/"
+repository-code: "https://github.com/zuhalsicim/dynamics-release-gate"
+abstract: >-
+  Three-state statistical capability release gate (SHIP, HOLD, INSUFFICIENT_POWER),
+  Ritchie et al. (2023) 3-bus rate-induced power-grid RK4 simulator, CausalDynamics
+  context-budget and structural audit harness, and pure-stdlib symplectic vs RK4
+  Hamiltonian energy-drift gate.
+authors:
+  - family-names: "Karadavut"
+    given-names: "Zuhal"
+    orcid: "https://orcid.org/0009-0008-0228-3282"
+    website: "https://zuhalsicimkaradavut.com"
+keywords:
+  - dynamical-systems
+  - symplectic-integrators
+  - tipping-points
+  - causal-discovery
+  - scientific-computing

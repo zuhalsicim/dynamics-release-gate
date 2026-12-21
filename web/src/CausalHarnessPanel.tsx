@@ -1,3 +1,6 @@
+// Copyright 2026 Zuhal Karadavut
+// SPDX-License-Identifier: Apache-2.0
+
 import { useMemo, useState } from "react";
 import { evaluatePolicy, GatePolicy, IndicatorSummary } from "./gateLogic";
 

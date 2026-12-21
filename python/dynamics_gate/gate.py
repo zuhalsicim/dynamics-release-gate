@@ -1,3 +1,6 @@
+# Copyright 2026 Zuhal Karadavut
+# SPDX-License-Identifier: Apache-2.0
+
 """Calibrated three-state capability release gate for dynamical systems."""
 
 from __future__ import annotations

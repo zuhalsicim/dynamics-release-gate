@@ -1,3 +1,6 @@
+# Copyright 2026 Zuhal Karadavut
+# SPDX-License-Identifier: Apache-2.0
+
 """Context-budget and hierarchical-screening causal discovery harness for CausalDynamics.
 
 Evaluates a two-stage causal-edge scoring harness across clean ODE, noisy SDE, and

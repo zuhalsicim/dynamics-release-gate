@@ -1,3 +1,6 @@
+// Copyright 2026 Zuhal Karadavut
+// SPDX-License-Identifier: Apache-2.0
+
 const CACHE_NAME = "dynamics-release-gate-v1.3.1";
 const PRECACHE_URLS = [
   "./",
