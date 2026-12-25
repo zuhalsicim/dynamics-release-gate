@@ -12,7 +12,7 @@ Short-horizon trajectory MSE and point-estimate AUROC routinely promote dynamica
 
 **Install:** `pip install -e "./python[dev]"` · **Live browser inspector & 3-bus RK4 game:** [zuhalsicimkaradavut.com/dynamics-release-gate](https://zuhalsicimkaradavut.com/dynamics-release-gate/) · **Mirror:** [Hugging Face Space](https://huggingface.co/spaces/ZuhalSicim/dynamics-release-gate) · **Visual trace lab:** [PhysDeck (`v1.2.0`)](https://zuhalsicimkaradavut.com/physdeck/)
 
-## Where teams use this
+## What it is for
 
 - **Orbital mechanics, robotics, and molecular integrator CI:** Block non-symplectic updates or stiff step sizes that win 1-orbit local error checks while accumulating secular energy and angular-momentum drift over 50 to 100 periods.
 - **Power-grid and climate early-warning detector validation:** Separate detectors that genuinely warn before rate-induced collapse (`rolling_ar1` AUROC `0.942`, `SHIP` on the Ritchie et al. 2023 3-bus grid) from variance alarms that stay blind (`0.000`, `HOLD`) or evaluations that lack sample power (`INSUFFICIENT_POWER`).
