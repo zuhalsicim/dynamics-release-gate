@@ -1,6 +1,7 @@
 # dynamics-release-gate
 
 <p>
+  <a href="https://github.com/zuhalsicim/dynamics-release-gate/releases/latest"><img src="https://img.shields.io/github/v/release/zuhalsicim/dynamics-release-gate" alt="Latest Release"></a>
   <a href="https://github.com/zuhalsicim/dynamics-release-gate/actions/workflows/ci.yml"><img src="https://github.com/zuhalsicim/dynamics-release-gate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://zuhalsicimkaradavut.com/dynamics-release-gate/"><img src="https://img.shields.io/badge/Live%20Inspector-dynamics--release--gate-1d4ed8" alt="Live Inspector"></a>
   <a href="https://huggingface.co/spaces/ZuhalSicim/dynamics-release-gate"><img src="https://img.shields.io/badge/Hugging_Face-Space_Mirror-yellow" alt="Hugging Face Space"></a>
